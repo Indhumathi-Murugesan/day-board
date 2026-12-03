@@ -1,0 +1,1190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Day Board</title>
+<meta name="theme-color" content="#0f6b67">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Day Board">
+<link rel="manifest" href='data:application/manifest+json,{"name":"Day Board","short_name":"Day Board","start_url":".","display":"standalone","background_color":"%23f6f8f9","theme_color":"%230f6b67"}'>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f6b67'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Sora:wght@600;700&display=swap">
+<style>
+/* Layout: one scrolling column under a sticky bar; wide screens split into two tracks. */
+:root{
+  --bg:#f6f8f9; --surface:#fff; --surface-2:#eceff1;
+  --ink:#141a1c; --ink-soft:#56666a; --ink-faint:#85959a;
+  --line:#dce3e5; --line-strong:#c6d1d4;
+  --accent:#0f6b67; --accent-ink:#fff; --accent-soft:#dfeeed;
+  --warn:#8f5410; --warn-soft:#f6ebda;
+  --over:#ab3832; --over-soft:#f8e5e3;
+  --done:#3b7349; --done-soft:#e3eee6;
+  --shadow:0 1px 2px rgba(16,32,36,.06),0 10px 26px -18px rgba(16,32,36,.28);
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-display:'Sora','Inter',system-ui,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;
+  --r:12px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1416; --surface:#161e20; --surface-2:#1e2729;
+    --ink:#e6edee; --ink-soft:#9fb0b3; --ink-faint:#7a8b8f;
+    --line:#283336; --line-strong:#3a4a4e;
+    --accent:#4bbdb3; --accent-ink:#06211f; --accent-soft:#143130;
+    --warn:#d7a05c; --warn-soft:#2c2416;
+    --over:#ef8479; --over-soft:#331e1c;
+    --done:#7ab98d; --done-soft:#17291d;
+    --shadow:0 1px 2px rgba(0,0,0,.45),0 12px 30px -20px rgba(0,0,0,.8);
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+img{max-width:100%}
+[hidden]{display:none!important}
+h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.wrap{width:100%;max-width:900px;margin-inline:auto;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar-in{display:flex;flex-direction:column;gap:10px;padding-block:12px 0}
+.brandrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-family:var(--font-display);font-weight:700;font-size:1.12rem;display:flex;align-items:center;gap:8px}
+.brand .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+.whoami{display:flex;align-items:center;gap:8px;font-size:.78rem;color:var(--ink-soft);min-width:0}
+.whoami .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:14ch}
+.role{font-size:.66rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;padding:2px 7px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:none;background:none;border:0;border-bottom:2px solid transparent;color:var(--ink-soft);
+  font-size:.86rem;font-weight:500;padding:9px 12px 11px;white-space:nowrap}
+nav button[aria-current="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+nav button .n{font-family:var(--font-mono);font-size:.74rem;color:var(--ink-faint);margin-left:5px;font-variant-numeric:tabular-nums}
+main{padding-block:18px 48px;display:flex;flex-direction:column;gap:16px}
+
+/* blocks */
+.vhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.vhead h2{font-size:1.32rem}
+.sub{font-size:.84rem;color:var(--ink-soft);font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.sect{display:flex;flex-direction:column;gap:9px;min-width:0}
+.sect-h{display:flex;align-items:center;gap:9px;justify-content:space-between;flex-wrap:wrap}
+.sect-h h3{font-size:.76rem;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-soft);font-weight:600;font-family:var(--font-body)}
+.cols{display:grid;gap:16px;grid-template-columns:1fr;align-items:start}
+@media (min-width:860px){.cols{grid-template-columns:1fr 1fr}}
+.meter{height:5px;border-radius:99px;background:var(--surface-2);overflow:hidden;border:1px solid var(--line);margin-top:10px}
+.meter i{display:block;height:100%;background:var(--accent);border-radius:99px}
+
+/* rows */
+.list{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.row{display:flex;gap:11px;padding:11px 13px;border-top:1px solid var(--line);align-items:flex-start;min-width:0}
+.list .row:first-child{border-top:0}
+.row.is-over{background:var(--over-soft)}
+.row.is-done .rtitle{color:var(--ink-faint);text-decoration:line-through}
+.tick{flex:none;width:22px;height:22px;margin-top:1px;border-radius:50%;border:1.6px solid var(--line-strong);
+  background:none;display:grid;place-items:center;padding:0;color:transparent}
+.tick:hover:not(:disabled){border-color:var(--accent)}
+.tick[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tick:disabled{cursor:default;opacity:.55}
+.tick svg{width:12px;height:12px;display:block}
+.rbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.rtitle{font-weight:500;overflow-wrap:anywhere}
+.rnote{font-size:.83rem;color:var(--ink-soft);overflow-wrap:anywhere;white-space:pre-wrap}
+.rmeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ract{flex:none;display:flex;gap:2px}
+.iconbtn{background:none;border:0;padding:5px;border-radius:7px;color:var(--ink-faint);line-height:0}
+.iconbtn:hover{color:var(--ink);background:var(--surface-2)}
+.iconbtn svg{width:15px;height:15px}
+.time{font-family:var(--font-mono);font-size:.82rem;font-variant-numeric:tabular-nums;color:var(--ink-soft);flex:none;min-width:4.2em;margin-top:2px}
+.days{display:flex;gap:3px}
+.days b{font-family:var(--font-mono);font-size:.67rem;width:17px;text-align:center;border-radius:4px;padding:1px 0;background:var(--surface-2);color:var(--ink-faint);font-weight:500}
+.days b.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+
+.chip{font-size:.72rem;font-weight:500;padding:2px 7px;border-radius:99px;background:var(--surface-2);color:var(--ink-soft);white-space:nowrap}
+.chip.over{background:var(--over-soft);color:var(--over)}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.high{background:var(--over-soft);color:var(--over);font-weight:600}
+.chip.low{opacity:.8}
+.chip.who{background:var(--accent-soft);color:var(--accent)}
+.chip.done{background:var(--done-soft);color:var(--done)}
+.chip.wf{background:transparent;border:1px solid var(--line-strong)}
+.chip.lock{background:var(--warn-soft);color:var(--warn)}
+
+/* controls */
+.btn{border:1px solid var(--line-strong);background:var(--surface);border-radius:9px;padding:7px 13px;font-size:.86rem;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--ink-faint)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.ghost{border-color:transparent;background:none;color:var(--ink-soft)}
+.btn.danger{color:var(--over);border-color:var(--over)}
+.btn.sm{padding:5px 10px;font-size:.8rem}
+.btn:disabled{opacity:.5;cursor:default}
+.btn svg{width:14px;height:14px}
+.filters{display:flex;gap:5px;flex-wrap:wrap}
+.filters button{border:1px solid var(--line);background:none;border-radius:99px;padding:4px 11px;font-size:.78rem;color:var(--ink-soft)}
+.filters button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.toolbar select{font:inherit;font-size:.84rem;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:9px;padding:6px 9px;max-width:100%}
+.empty{padding:22px 16px;text-align:center;color:var(--ink-soft);font-size:.88rem;display:flex;flex-direction:column;gap:5px;align-items:center}
+.empty strong{color:var(--ink);font-family:var(--font-display);font-size:.98rem;font-weight:600}
+.notice{border:1px solid var(--line);border-left:3px solid var(--warn);background:var(--warn-soft);color:var(--warn);
+  border-radius:9px;padding:10px 13px;font-size:.84rem;display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.notice.bad{border-left-color:var(--over);background:var(--over-soft);color:var(--over)}
+.notice.calm{border-left-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.notice p{margin:0}
+.hint{font-size:.8rem;color:var(--ink-soft);margin:0}
+
+/* form */
+#panel:empty{display:none}
+.form{background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r);box-shadow:var(--shadow);padding:14px;display:flex;flex-direction:column;gap:11px}
+.form h3{font-size:1rem}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.f label{font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);font-weight:600}
+.f input,.f textarea,.f select{font:inherit;width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px;padding:8px 10px}
+.f textarea{min-height:62px;resize:vertical}
+.f input[type=date],.f input[type=time]{font-family:var(--font-mono)}
+.frow{display:grid;gap:11px;grid-template-columns:1fr}
+@media (min-width:560px){.frow.two{grid-template-columns:1fr 1fr}}
+.daypick{display:flex;gap:5px;flex-wrap:wrap}
+.daypick button{font-family:var(--font-mono);font-size:.76rem;border:1px solid var(--line-strong);background:var(--bg);border-radius:8px;padding:6px 0;width:42px}
+.daypick button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.facts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+
+/* people */
+.person{display:flex;gap:11px;align-items:flex-start;padding:12px 13px;border-top:1px solid var(--line);flex-wrap:wrap}
+.card .person:first-child{border-top:0}
+.pav{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:.85rem}
+.wfgrid{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.wfgrid button{font-size:.76rem;border:1px solid var(--line-strong);background:var(--bg);border-radius:99px;padding:4px 10px;color:var(--ink-soft)}
+.wfgrid button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.wfgrid button:disabled{opacity:.45;cursor:not-allowed}
+
+/* login / splash */
+.gate{min-height:100svh;display:grid;place-items:center;padding:24px}
+.gatebox{width:100%;max-width:380px;display:flex;flex-direction:column;gap:14px}
+.gatebox .form{gap:13px}
+.gatelogo{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;font-size:1.3rem;justify-content:center}
+.gatelogo .dot{width:11px;height:11px;border-radius:50%;background:var(--accent)}
+.center{text-align:center}
+code{font-family:var(--font-mono);font-size:.84em;background:var(--surface-2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.foot{padding-block:0 26px;font-size:.78rem;color:var(--ink-faint);display:flex;flex-direction:column;gap:3px}
+</style>
+</head>
+<body>
+
+<!-- =================================================================== -->
+<!--  CONFIG - paste your two Supabase values here and nothing else.      -->
+<!-- =================================================================== -->
+<script>
+  var SUPABASE_URL      = "https://gikifhkbbveenozlnyyw.supabase.co";
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdpa2lmaGtiYnZlZW5vemxueXl3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyNjE4MDIsImV4cCI6MjExMTgzNzgwMn0.l3Vud2DoWWtC9-UVHFJ_OJEYnnn2C1ulRWA6dF8K2Og";
+</script>
+<!-- =================================================================== -->
+
+<div id="root"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* ---------------- helpers ---------------- */
+  function h(tag, props) {
+    var e = document.createElement(tag), k, v;
+    if (props) for (k in props) {
+      v = props[k];
+      if (v == null || v === false) continue;
+      if (k === "class") e.className = v;
+      else if (k === "text") e.textContent = v;
+      else if (k.slice(0, 2) === "on") e.addEventListener(k.slice(2), v);
+      else if (v === true) e.setAttribute(k, "");
+      else e.setAttribute(k, v);
+    }
+    for (var i = 2; i < arguments.length; i++) add(e, arguments[i]);
+    return e;
+  }
+  function add(p, kid) {
+    if (kid == null || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (x) { add(p, x); }); return; }
+    p.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function svg(d, w) {
+    var NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg");
+    s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("fill", "none");
+    s.setAttribute("stroke", "currentColor"); s.setAttribute("stroke-width", w || "2.4");
+    s.setAttribute("stroke-linecap", "round"); s.setAttribute("stroke-linejoin", "round");
+    s.setAttribute("aria-hidden", "true");
+    var p = document.createElementNS(NS, "path"); p.setAttribute("d", d); s.appendChild(p);
+    return s;
+  }
+  var ICON = {
+    check: "M4 12.5 9 17.5 20 6.5",
+    pencil: "M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3Z",
+    trash: "M4 7h16M9 7V4h6v3m-7 0 .8 13h6.4L16 7",
+    plus: "M12 5v14M5 12h14",
+    out: "M15 4h4v16h-4M11 8l-4 4 4 4M7 12h9"
+  };
+
+  var WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var WDLONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var PRIO = { 1: "High", 2: "Normal", 3: "Low" };
+
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function keyOf(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  var TODAY = keyOf(new Date());
+  function parseKey(s) { var p = String(s).split("-"); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
+  function validKey(s) { return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s); }
+  function daysBetween(a, b) { return Math.round((parseKey(b) - parseKey(a)) / 86400000); }
+  function dowOf(s) { var p = String(s).split("-"); return new Date(+p[0], +p[1] - 1, +p[2]).getDay(); }
+  function longToday() { var p = TODAY.split("-"); return WDLONG[dowOf(TODAY)] + ", " + (+p[2]) + " " + MON[+p[1] - 1]; }
+  function shortDate(s) { var p = s.split("-"); return (+p[2]) + " " + MON[+p[1] - 1]; }
+  function dueChip(due) {
+    if (!validKey(due)) return null;
+    var d = daysBetween(TODAY, due);
+    if (d < 0) return { text: d === -1 ? "Yesterday" : Math.abs(d) + " days late", tone: "over" };
+    if (d === 0) return { text: "Today", tone: "warn" };
+    if (d === 1) return { text: "Tomorrow", tone: "" };
+    if (d < 7) return { text: WD[dowOf(due)], tone: "" };
+    return { text: shortDate(due), tone: "" };
+  }
+  function hhmm(t) { return /^\d{2}:\d{2}/.test(t || "") ? String(t).slice(0, 5) : ""; }
+  function niceTime(t) {
+    var s = hhmm(t); if (!s) return "";
+    var hr = +s.slice(0, 2), ap = hr < 12 ? "am" : "pm", h12 = hr % 12 === 0 ? 12 : hr % 12;
+    return h12 + ":" + s.slice(3) + ap;
+  }
+
+  /* ---------------- state ---------------- */
+  var sb = null;
+  var S = {
+    booting: true, session: null, me: null,
+    profiles: [], workflows: [], access: [], tasks: [], routines: [], ticks: [],
+    view: "today", msg: null, loading: false,
+    taskSort: "deadline", taskStatus: "open", wfFilter: "", whoFilter: "",
+    form: { kind: null, id: null }, draft: {}, busy: false
+  };
+  function isAdmin() { return !!(S.me && S.me.role === "admin"); }
+  function root() { return document.getElementById("root"); }
+
+  /* ---------------- lookups ---------------- */
+  function wfById(id) { for (var i = 0; i < S.workflows.length; i++) if (S.workflows[i].id === id) return S.workflows[i]; return null; }
+  function wfName(id) { var w = wfById(id); return w ? w.name : "—"; }
+  function personById(id) { for (var i = 0; i < S.profiles.length; i++) if (S.profiles[i].id === id) return S.profiles[i]; return null; }
+  function personName(id) {
+    if (!id) return "";
+    if (S.me && id === S.me.id) return (S.me.display_name || "You");
+    var p = personById(id);
+    return p ? (p.display_name || p.email || "Someone") : "Someone";
+  }
+  function initials(p) {
+    var s = (p.display_name || p.email || "?").trim();
+    var parts = s.split(/\s+/);           // only a real space makes a second initial
+    return (parts[0].slice(0, 1) + (parts[1] ? parts[1].slice(0, 1) : "")).toUpperCase();
+  }
+  function staffList() { return S.profiles.filter(function (p) { return p.role !== "admin"; }); }
+  function hasAccess(uid, wid) {
+    for (var i = 0; i < S.access.length; i++) if (S.access[i].user_id === uid && S.access[i].workflow_id === wid) return true;
+    return false;
+  }
+  // Workflows a given person can actually SEE. Admin-only ones never qualify.
+  function visibleWorkflowsFor(uid) {
+    var p = personById(uid);
+    if (p && p.role === "admin") return S.workflows.slice();
+    return S.workflows.filter(function (w) { return !w.admin_only && hasAccess(uid, w.id); });
+  }
+  function tickOf(rid) {
+    for (var i = 0; i < S.ticks.length; i++) if (S.ticks[i].routine_id === rid && S.ticks[i].on_date === TODAY) return S.ticks[i];
+    return null;
+  }
+  function routinesFor(uid, onlyToday) {
+    var dow = dowOf(TODAY);
+    return S.routines.filter(function (r) {
+      if (r.assignee !== uid) return false;
+      if (!r.active) return false;
+      if (onlyToday && !(Array.isArray(r.days) && r.days.indexOf(dow) >= 0)) return false;
+      return true;
+    }).sort(function (a, b) { return (hhmm(a.at_time) || "99:99").localeCompare(hhmm(b.at_time) || "99:99"); });
+  }
+  function byDue(a, b) {
+    var ad = validKey(a.due_date) ? a.due_date : "9999-99-99";
+    var bd = validKey(b.due_date) ? b.due_date : "9999-99-99";
+    if (ad !== bd) return ad < bd ? -1 : 1;
+    return (a.priority || 2) - (b.priority || 2);
+  }
+  function byPriority(a, b) {
+    if ((a.priority || 2) !== (b.priority || 2)) return (a.priority || 2) - (b.priority || 2);
+    return byDue(a, b);
+  }
+
+  /* ---------------- errors ---------------- */
+  function friendly(err) {
+    var m = (err && (err.message || err.error_description || "")) || "";
+    if (/row-level security|violates row-level/i.test(m)) return "Your account isn't allowed to do that.";
+    if (/Only the admin/i.test(m)) return m;
+    if (/Invalid login credentials/i.test(m)) return "That email and password don't match.";
+    if (/Email not confirmed/i.test(m)) return "That account hasn't been confirmed yet. Tick 'Auto Confirm User' in Supabase.";
+    if (/duplicate key/i.test(m)) return "That already exists.";
+    if (/Failed to fetch|NetworkError|network/i.test(m)) return "No connection to the server. Check Wi-Fi and try again.";
+    return m || "Something went wrong.";
+  }
+  function fail(err) { S.msg = { bad: true, text: friendly(err) }; render(); }
+  function ok(text) { S.msg = { text: text }; render(); }
+
+  /* ---------------- data ---------------- */
+  function reloadSoon() {
+    if (reloadSoon._t) clearTimeout(reloadSoon._t);
+    reloadSoon._t = setTimeout(function () { loadAll(); }, 350);
+  }
+
+  function loadAll() {
+    if (!sb || !S.session) return Promise.resolve();
+    S.loading = true;
+    return Promise.all([
+      sb.from("profiles").select("*"),
+      sb.from("workflows").select("*").order("sort", { ascending: true }),
+      sb.from("workflow_access").select("*"),
+      sb.from("tasks").select("*"),
+      sb.from("routines").select("*"),
+      sb.from("routine_ticks").select("*").eq("on_date", TODAY)
+    ]).then(function (r) {
+      S.loading = false;
+      for (var i = 0; i < r.length; i++) if (r[i].error) { fail(r[i].error); return; }
+      S.profiles = r[0].data || [];
+      S.workflows = r[1].data || [];
+      S.access = r[2].data || [];
+      S.tasks = r[3].data || [];
+      S.routines = r[4].data || [];
+      S.ticks = r[5].data || [];
+      if (S.me) { var mine = personById(S.me.id); if (mine) S.me = mine; }
+      render();
+    }, function (e) { S.loading = false; fail(e); });
+  }
+
+  function subscribeLive() {
+    try {
+      sb.channel("day-board")
+        .on("postgres_changes", { event: "*", schema: "public", table: "tasks" }, reloadSoon)
+        .on("postgres_changes", { event: "*", schema: "public", table: "routines" }, reloadSoon)
+        .on("postgres_changes", { event: "*", schema: "public", table: "routine_ticks" }, reloadSoon)
+        .on("postgres_changes", { event: "*", schema: "public", table: "workflows" }, reloadSoon)
+        .subscribe();
+    } catch (e) { /* live sync is a bonus; polling below still covers it */ }
+    setInterval(function () {
+      var k = keyOf(new Date());
+      if (k !== TODAY) { TODAY = k; }
+      if (document.visibilityState === "visible") loadAll();
+    }, 120000);
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") { TODAY = keyOf(new Date()); loadAll(); }
+    });
+  }
+
+  function run(label, promise) {
+    if (S.busy) return Promise.resolve(false);
+    S.busy = true; render();
+    return promise.then(function (res) {
+      S.busy = false;
+      if (res && res.error) { fail(res.error); return false; }
+      return loadAll().then(function () { return true; });
+    }, function (e) { S.busy = false; fail(e); return false; });
+  }
+
+  /* ---------------- actions ---------------- */
+  function toggleTask(t) {
+    var done = t.status !== "done";
+    run("task", sb.from("tasks").update({
+      status: done ? "done" : "open",
+      done_at: done ? new Date().toISOString() : null,
+      done_by: done ? S.me.id : null
+    }).eq("id", t.id));
+  }
+  function toggleTick(r) {
+    var existing = tickOf(r.id);
+    if (existing) run("tick", sb.from("routine_ticks").delete().eq("routine_id", r.id).eq("on_date", TODAY));
+    else run("tick", sb.from("routine_ticks").insert({ routine_id: r.id, on_date: TODAY, by_user: S.me.id }));
+  }
+  function grantWorkflow(uid, wid, on) {
+    if (on) run("access", sb.from("workflow_access").insert({ workflow_id: wid, user_id: uid, can_write: true }));
+    else run("access", sb.from("workflow_access").delete().eq("workflow_id", wid).eq("user_id", uid));
+  }
+
+  /* ---------------- rows ---------------- */
+  function chip(t, tone) { return h("span", { class: "chip" + (tone ? " " + tone : ""), text: t }); }
+
+  function taskRow(t, opts) {
+    opts = opts || {};
+    var done = t.status === "done";
+    var d = dueChip(t.due_date);
+    var late = !done && d && d.tone === "over";
+    var mayEdit = isAdmin() || t.created_by === S.me.id;
+    var acts = [];
+    if (mayEdit) {
+      acts.push(h("button", { class: "iconbtn", title: "Edit", "aria-label": "Edit task", onclick: function () { openForm("task", t.id); } }, svg(ICON.pencil, "2")));
+      acts.push(h("button", { class: "iconbtn", title: "Delete", "aria-label": "Delete task", onclick: function () { openForm("del-task", t.id); } }, svg(ICON.trash, "2")));
+    }
+    return h("div", { class: "row" + (done ? " is-done" : "") + (late ? " is-over" : "") },
+      h("button", {
+        class: "tick", "aria-pressed": done ? "true" : "false", disabled: S.busy,
+        "aria-label": (done ? "Mark not done: " : "Mark done: ") + t.title,
+        onclick: function () { toggleTask(t); }
+      }, svg(ICON.check)),
+      h("div", { class: "rbody" },
+        h("div", { class: "rtitle", text: t.title }),
+        t.details ? h("div", { class: "rnote", text: t.details }) : null,
+        h("div", { class: "rmeta" },
+          d ? chip(d.text, d.tone) : null,
+          t.priority === 1 ? chip("High", "high") : null,
+          t.priority === 3 ? chip("Low", "low") : null,
+          opts.showWorkflow !== false ? chip(wfName(t.workflow_id), "wf") : null,
+          isAdmin() && t.assignee && t.assignee !== S.me.id ? chip(personName(t.assignee), "who") : null,
+          done && t.done_by ? chip("done by " + personName(t.done_by), "done") : null
+        )
+      ),
+      acts.length ? h("div", { class: "ract" }, acts) : null
+    );
+  }
+
+  function routineRow(r, mode) {
+    var tk = tickOf(r.id);
+    var acts = [];
+    if (mode === "manage" && isAdmin()) {
+      acts.push(h("button", { class: "iconbtn", title: "Edit", "aria-label": "Edit routine", onclick: function () { openForm("routine", r.id); } }, svg(ICON.pencil, "2")));
+      acts.push(h("button", { class: "iconbtn", title: "Delete", "aria-label": "Delete routine", onclick: function () { openForm("del-routine", r.id); } }, svg(ICON.trash, "2")));
+    }
+    return h("div", { class: "row" + (mode === "today" && tk ? " is-done" : "") },
+      mode === "today" ? h("button", {
+        class: "tick", "aria-pressed": tk ? "true" : "false", disabled: S.busy,
+        "aria-label": (tk ? "Undo: " : "Mark done: ") + r.title,
+        onclick: function () { toggleTick(r); }
+      }, svg(ICON.check)) : null,
+      h("div", { class: "time", text: niceTime(r.at_time) || (mode === "today" ? "anytime" : "—") }),
+      h("div", { class: "rbody" },
+        h("div", { class: "rtitle", text: r.title }),
+        r.details ? h("div", { class: "rnote", text: r.details }) : null,
+        h("div", { class: "rmeta" },
+          mode === "manage" ? h("div", { class: "days" }, WD.map(function (w, i) {
+            return h("b", { class: Array.isArray(r.days) && r.days.indexOf(i) >= 0 ? "on" : "", text: w[0] });
+          })) : null,
+          mode === "manage" && r.workflow_id ? chip(wfName(r.workflow_id), "wf") : null,
+          mode === "manage" && !r.active ? chip("Paused") : null,
+          mode === "manage" && r.assignee ? chip(personName(r.assignee), "who") : null,
+          mode === "today" && tk && tk.by_user && tk.by_user !== S.me.id ? chip("by " + personName(tk.by_user), "done") : null
+        )
+      ),
+      mode === "manage" && isAdmin() ? h("button", {
+        class: "btn sm ghost", text: r.active ? "Pause" : "Resume", disabled: S.busy,
+        onclick: function () { run("routine", sb.from("routines").update({ active: !r.active }).eq("id", r.id)); }
+      }) : null,
+      acts.length ? h("div", { class: "ract" }, acts) : null
+    );
+  }
+
+  function emptyBox(t, l) { return h("div", { class: "card" }, h("div", { class: "empty" }, h("strong", { text: t }), l ? h("span", { text: l }) : null)); }
+  function listOf(rows, t, l) { return rows.length ? h("div", { class: "list" }, rows) : emptyBox(t, l); }
+
+  /* ---------------- forms ---------------- */
+  function openForm(kind, id) {
+    S.form = { kind: kind, id: id || null };
+    S.draft = {};
+    var t, r;
+    if (kind === "task") {
+      t = id ? S.tasks.filter(function (x) { return x.id === id; })[0] : null;
+      S.draft = t
+        ? { title: t.title, details: t.details || "", due_date: t.due_date || "", priority: String(t.priority || 2), assignee: t.assignee || "", workflow_id: t.workflow_id }
+        : { title: "", details: "", due_date: "", priority: "2", assignee: S.me.id, workflow_id: (visibleWorkflowsFor(S.me.id)[0] || {}).id || "" };
+    } else if (kind === "routine") {
+      r = id ? S.routines.filter(function (x) { return x.id === id; })[0] : null;
+      S.draft = r
+        ? { title: r.title, details: r.details || "", at_time: hhmm(r.at_time), days: (r.days || []).slice(), assignee: r.assignee || "", workflow_id: r.workflow_id || "" }
+        : { title: "", details: "", at_time: "", days: [0, 1, 2, 3, 4, 5, 6], assignee: S.me.id, workflow_id: "" };
+    } else if (kind === "workflow") {
+      var w = id ? wfById(id) : null;
+      S.draft = w ? { name: w.name, admin_only: !!w.admin_only } : { name: "", admin_only: true };
+    } else if (kind === "password") {
+      S.draft = { p1: "", p2: "" };
+    } else if (kind === "rename") {
+      var p = personById(id);
+      S.draft = { display_name: (p && p.display_name) || "" };
+    }
+    render();
+  }
+  function closeForm() { S.form = { kind: null, id: null }; S.draft = {}; render(); }
+
+  function fld(label, input) { return h("div", { class: "f" }, h("label", { for: input.id || null, text: label }), input); }
+  function tIn(id, key, ph, type) {
+    return h("input", { type: type || "text", id: id, value: S.draft[key] || "", placeholder: ph || "", maxlength: "200",
+      oninput: function (e) { S.draft[key] = e.target.value; } });
+  }
+  function aIn(id, key, ph) {
+    return h("textarea", { id: id, placeholder: ph || "", maxlength: "4000", oninput: function (e) { S.draft[key] = e.target.value; } }, S.draft[key] || "");
+  }
+  function sIn(id, key, opts, onchange) {
+    var sel = h("select", { id: id, onchange: function (e) { S.draft[key] = e.target.value; if (onchange) onchange(); } });
+    opts.forEach(function (o) {
+      var op = h("option", { value: o.v, text: o.t });
+      if (String(S.draft[key] || "") === String(o.v)) op.selected = true;
+      sel.appendChild(op);
+    });
+    return sel;
+  }
+  // A select bound to plain state rather than the form draft, for filter bars.
+  function pick(id, value, opts, onpick) {
+    var sel = h("select", { id: id, onchange: function (e) { onpick(e.target.value); } });
+    opts.forEach(function (o) {
+      var op = h("option", { value: o.v, text: o.t });
+      if (String(value || "") === String(o.v)) op.selected = true;
+      sel.appendChild(op);
+    });
+    return sel;
+  }
+
+  function taskForm() {
+    var editing = !!S.form.id;
+    var title = tIn("t-title", "title", "What needs doing?");
+
+    // Only offer workflows the chosen person can actually see, so a task
+    // can't be filed somewhere its owner will never find it.
+    var who = S.draft.assignee || S.me.id;
+    var wfs = visibleWorkflowsFor(who);
+    if (wfs.length && !wfs.some(function (w) { return w.id === S.draft.workflow_id; })) S.draft.workflow_id = wfs[0].id;
+
+    var people = isAdmin()
+      ? [{ v: S.me.id, t: (S.me.display_name || "Me") + " (me)" }].concat(staffList().map(function (p) { return { v: p.id, t: p.display_name || p.email }; }))
+      : [{ v: S.me.id, t: "Me" }];
+
+    return h("form", { class: "form", onsubmit: function (e) {
+      e.preventDefault();
+      var name = (S.draft.title || "").trim();
+      if (!name) { title.focus(); return; }
+      if (!S.draft.workflow_id) { S.msg = { bad: true, text: "Pick a list for this task." }; render(); return; }
+      var body = {
+        title: name,
+        details: (S.draft.details || "").trim(),
+        due_date: validKey(S.draft.due_date) ? S.draft.due_date : null,
+        priority: +(S.draft.priority || 2),
+        assignee: S.draft.assignee || S.me.id,
+        workflow_id: S.draft.workflow_id
+      };
+      if (editing) {
+        run("task", sb.from("tasks").update(body).eq("id", S.form.id)).then(function (good) { if (good) closeForm(); });
+      } else {
+        body.status = "open"; body.created_by = S.me.id;
+        run("task", sb.from("tasks").insert(body)).then(function (good) { if (good) closeForm(); });
+      }
+    } },
+      h("h3", { text: editing ? "Edit task" : "New task" }),
+      fld("Task", title),
+      fld("Details", aIn("t-details", "details", "Anything you'll want to remember when you pick this up")),
+      h("div", { class: "frow two" },
+        fld("Deadline", h("input", { type: "date", id: "t-due", value: S.draft.due_date || "", oninput: function (e) { S.draft.due_date = e.target.value; } })),
+        fld("Priority", sIn("t-prio", "priority", [{ v: "1", t: "High" }, { v: "2", t: "Normal" }, { v: "3", t: "Low" }]))
+      ),
+      h("div", { class: "frow two" },
+        fld("For", sIn("t-who", "assignee", people, render)),
+        fld("List", wfs.length
+          ? sIn("t-wf", "workflow_id", wfs.map(function (w) { return { v: w.id, t: w.name + (w.admin_only ? " (admin only)" : "") }; }))
+          : h("input", { type: "text", id: "t-wf", value: "", disabled: true, placeholder: "No list shared with this person yet" }))
+      ),
+      !wfs.length ? h("p", { class: "hint", text: "Give this person a list in the People screen first, otherwise they will never see the task." }) : null,
+      S.draft.assignee && S.draft.assignee !== S.me.id && validKey(S.draft.due_date) && daysBetween(TODAY, S.draft.due_date) > 0
+        ? h("p", { class: "hint", text: "They won't see this task until " + shortDate(S.draft.due_date) + "." }) : null,
+      h("div", { class: "facts" },
+        h("button", { type: "button", class: "btn ghost", text: "Cancel", onclick: closeForm }),
+        h("button", { type: "submit", class: "btn primary", text: editing ? "Save task" : "Add task", disabled: S.busy })
+      )
+    );
+  }
+
+  function routineForm() {
+    var editing = !!S.form.id;
+    var title = tIn("r-title", "title", "e.g. Check Amazon orders");
+    var dayBtns = h("div", { class: "daypick" }, WD.map(function (w, i) {
+      var b = h("button", { type: "button", text: w, "aria-pressed": S.draft.days.indexOf(i) >= 0 ? "true" : "false",
+        onclick: function () {
+          var at = S.draft.days.indexOf(i);
+          if (at >= 0) S.draft.days.splice(at, 1); else S.draft.days.push(i);
+          b.setAttribute("aria-pressed", S.draft.days.indexOf(i) >= 0 ? "true" : "false");
+        } });
+      return b;
+    }));
+    var who = S.draft.assignee || S.me.id;
+    var wfs = visibleWorkflowsFor(who);
+    var people = [{ v: S.me.id, t: (S.me.display_name || "Me") + " (me)" }]
+      .concat(staffList().map(function (p) { return { v: p.id, t: p.display_name || p.email }; }));
+
+    return h("form", { class: "form", onsubmit: function (e) {
+      e.preventDefault();
+      var name = (S.draft.title || "").trim();
+      if (!name) { title.focus(); return; }
+      if (!S.draft.days.length) { S.msg = { bad: true, text: "Pick at least one day." }; render(); return; }
+      var body = {
+        title: name,
+        details: (S.draft.details || "").trim(),
+        at_time: hhmm(S.draft.at_time) || null,
+        days: S.draft.days.slice().sort(function (a, b) { return a - b; }),
+        assignee: S.draft.assignee || S.me.id,
+        workflow_id: S.draft.workflow_id || null
+      };
+      if (editing) {
+        run("routine", sb.from("routines").update(body).eq("id", S.form.id)).then(function (good) { if (good) closeForm(); });
+      } else {
+        body.active = true; body.created_by = S.me.id;
+        run("routine", sb.from("routines").insert(body)).then(function (good) { if (good) closeForm(); });
+      }
+    } },
+      h("h3", { text: editing ? "Edit routine" : "New routine" }),
+      fld("Routine", title),
+      fld("Details", aIn("r-details", "details", "What it involves")),
+      h("div", { class: "frow two" },
+        fld("Time", h("input", { type: "time", id: "r-time", value: S.draft.at_time || "", oninput: function (e) { S.draft.at_time = e.target.value; } })),
+        fld("For", sIn("r-who", "assignee", people, render))
+      ),
+      fld("List (optional)", sIn("r-wf", "workflow_id", [{ v: "", t: "None" }].concat(wfs.map(function (w) { return { v: w.id, t: w.name }; })))),
+      h("div", { class: "f" }, h("label", { text: "Repeats on" }), dayBtns),
+      h("div", { class: "facts" },
+        h("button", { type: "button", class: "btn ghost", text: "Cancel", onclick: closeForm }),
+        h("button", { type: "submit", class: "btn primary", text: editing ? "Save routine" : "Add routine", disabled: S.busy })
+      )
+    );
+  }
+
+  function workflowForm() {
+    var editing = !!S.form.id;
+    var name = tIn("w-name", "name", "e.g. Flipkart");
+    var box = h("input", { type: "checkbox", id: "w-admin" });
+    box.checked = !!S.draft.admin_only;
+    box.addEventListener("change", function (e) { S.draft.admin_only = e.target.checked; });
+    return h("form", { class: "form", onsubmit: function (e) {
+      e.preventDefault();
+      var n = (S.draft.name || "").trim();
+      if (!n) { name.focus(); return; }
+      var body = { name: n, admin_only: !!S.draft.admin_only };
+      if (editing) run("list", sb.from("workflows").update(body).eq("id", S.form.id)).then(function (g) { if (g) closeForm(); });
+      else { body.sort = (S.workflows.length + 1) * 10; run("list", sb.from("workflows").insert(body)).then(function (g) { if (g) closeForm(); }); }
+    } },
+      h("h3", { text: editing ? "Edit list" : "New list" }),
+      fld("Name", name),
+      h("div", { class: "f" }, h("label", { style: "display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:.88rem;font-weight:400", for: "w-admin" },
+        box, "Admin only — nobody else can read a single task in it")),
+      h("div", { class: "facts" },
+        h("button", { type: "button", class: "btn ghost", text: "Cancel", onclick: closeForm }),
+        h("button", { type: "submit", class: "btn primary", text: editing ? "Save list" : "Add list", disabled: S.busy })
+      )
+    );
+  }
+
+  function passwordForm() {
+    var p1 = tIn("pw1", "p1", "", "password"), p2 = tIn("pw2", "p2", "", "password");
+    return h("form", { class: "form", onsubmit: function (e) {
+      e.preventDefault();
+      if ((S.draft.p1 || "").length < 8) { S.msg = { bad: true, text: "Use at least 8 characters." }; render(); return; }
+      if (S.draft.p1 !== S.draft.p2) { S.msg = { bad: true, text: "The two passwords don't match." }; render(); return; }
+      S.busy = true; render();
+      sb.auth.updateUser({ password: S.draft.p1 }).then(function (r) {
+        S.busy = false;
+        if (r.error) return fail(r.error);
+        closeForm(); ok("Password changed.");
+      }, function (err) { S.busy = false; fail(err); });
+    } },
+      h("h3", { text: "Change your password" }),
+      fld("New password", p1),
+      fld("Repeat it", p2),
+      h("div", { class: "facts" },
+        h("button", { type: "button", class: "btn ghost", text: "Cancel", onclick: closeForm }),
+        h("button", { type: "submit", class: "btn primary", text: "Change password", disabled: S.busy })
+      )
+    );
+  }
+
+  function renameForm() {
+    var n = tIn("rn", "display_name", "Name as it should appear");
+    return h("form", { class: "form", onsubmit: function (e) {
+      e.preventDefault();
+      var v = (S.draft.display_name || "").trim();
+      if (!v) { n.focus(); return; }
+      run("name", sb.from("profiles").update({ display_name: v }).eq("id", S.form.id)).then(function (g) { if (g) closeForm(); });
+    } },
+      h("h3", { text: "Rename" }),
+      fld("Display name", n),
+      h("div", { class: "facts" },
+        h("button", { type: "button", class: "btn ghost", text: "Cancel", onclick: closeForm }),
+        h("button", { type: "submit", class: "btn primary", text: "Save", disabled: S.busy })
+      )
+    );
+  }
+
+  function confirmForm(kind) {
+    var isTask = kind === "del-task", isWf = kind === "del-workflow";
+    var item = isTask ? S.tasks.filter(function (x) { return x.id === S.form.id; })[0]
+      : isWf ? wfById(S.form.id)
+      : S.routines.filter(function (x) { return x.id === S.form.id; })[0];
+    if (!item) { S.form = { kind: null, id: null }; return null; }
+    var n = isWf ? S.tasks.filter(function (t) { return t.workflow_id === item.id; }).length : 0;
+    return h("div", { class: "form" },
+      h("h3", { text: "Delete " + (isTask ? "this task?" : isWf ? "this list?" : "this routine?") }),
+      h("p", { class: "hint", text: '"' + (item.title || item.name) + '" will be removed for everyone. This cannot be undone.' }),
+      isWf && n ? h("p", { class: "hint", text: "It still holds " + n + (n === 1 ? " task, which will be deleted too." : " tasks, which will be deleted too.") }) : null,
+      h("div", { class: "facts" },
+        h("button", { class: "btn ghost", text: "Keep it", onclick: closeForm }),
+        h("button", { class: "btn danger", text: "Delete", disabled: S.busy, onclick: function () {
+          var table = isTask ? "tasks" : isWf ? "workflows" : "routines";
+          run("delete", sb.from(table).delete().eq("id", S.form.id)).then(function () { closeForm(); });
+        } })
+      )
+    );
+  }
+
+  var lastKey = "";
+  function syncForm(force) {
+    var key = S.form.kind + ":" + S.form.id + ":" + (S.draft.assignee || "");
+    if (!force && key === lastKey) return;
+    lastKey = key;
+    var panel = document.getElementById("panel");
+    if (!panel) return;
+    panel.textContent = "";
+    var el = null, k = S.form.kind;
+    if (k === "task") el = taskForm();
+    else if (k === "routine") el = routineForm();
+    else if (k === "workflow") el = workflowForm();
+    else if (k === "password") el = passwordForm();
+    else if (k === "rename") el = renameForm();
+    else if (k && k.slice(0, 4) === "del-") el = confirmForm(k);
+    if (el) {
+      panel.appendChild(el);
+      var first = el.querySelector("input,textarea");
+      if (first && !force) first.focus();
+    }
+  }
+
+  /* ---------------- views ---------------- */
+  function myTasksDueNow(uid) {
+    return S.tasks.filter(function (t) {
+      return t.assignee === uid && t.status !== "done" &&
+        (!validKey(t.due_date) || daysBetween(TODAY, t.due_date) <= 0);
+    }).sort(byDue);
+  }
+
+  function viewToday() {
+    var rs = routinesFor(S.me.id, true);
+    var ticked = rs.filter(function (r) { return !!tickOf(r.id); }).length;
+    var due = myTasksDueNow(S.me.id);
+    var doneToday = S.tasks.filter(function (t) {
+      return t.assignee === S.me.id && t.status === "done" && t.done_at && String(t.done_at).slice(0, 10) === TODAY;
+    });
+
+    var out = [h("div", null,
+      h("div", { class: "vhead" },
+        h("h2", { text: longToday() }),
+        h("div", { class: "sub", text: rs.length ? ticked + " / " + rs.length + " routines done" : (due.length ? due.length + " to do" : "nothing pending") })
+      ),
+      rs.length ? h("div", { class: "meter", role: "img", "aria-label": ticked + " of " + rs.length + " routines done" },
+        h("i", { style: "width:" + Math.round(ticked / rs.length * 100) + "%" })) : null
+    )];
+
+    out.push(h("div", { class: "cols" },
+      h("section", { class: "sect" },
+        h("div", { class: "sect-h" }, h("h3", { text: "Routines today" })),
+        listOf(rs.map(function (r) { return routineRow(r, "today"); }),
+          "Nothing scheduled for " + WDLONG[dowOf(TODAY)],
+          isAdmin() ? "Add repeating work in Routines." : "")
+      ),
+      h("section", { class: "sect" },
+        h("div", { class: "sect-h" }, h("h3", { text: "Tasks to do" }),
+          h("button", { class: "btn sm", onclick: function () { openForm("task"); } }, svg(ICON.plus, "2.6"), "Task")),
+        listOf(due.map(function (t) { return taskRow(t); }),
+          "Nothing due", "Overdue and due-today tasks appear here.")
+      )
+    ));
+
+    if (doneToday.length) {
+      out.push(h("section", { class: "sect" },
+        h("div", { class: "sect-h" }, h("h3", { text: "Finished today" }), chip(String(doneToday.length))),
+        h("div", { class: "list" }, doneToday.map(function (t) { return taskRow(t); }))));
+    }
+
+    if (isAdmin() && staffList().length) {
+      out.push(h("section", { class: "sect" },
+        h("div", { class: "sect-h" }, h("h3", { text: "Your team today" })),
+        h("div", { class: "card" }, staffList().map(function (p) {
+          var prs = routinesFor(p.id, true);
+          var pt = prs.filter(function (r) { return !!tickOf(r.id); }).length;
+          var open = S.tasks.filter(function (t) { return t.assignee === p.id && t.status !== "done"; });
+          var late = open.filter(function (t) { return validKey(t.due_date) && daysBetween(TODAY, t.due_date) < 0; }).length;
+          var visible = open.filter(function (t) { return !validKey(t.due_date) || daysBetween(TODAY, t.due_date) <= 0; }).length;
+          return h("div", { class: "person" },
+            h("div", { class: "pav", text: initials(p) }),
+            h("div", { class: "rbody" },
+              h("div", { class: "rtitle", text: p.display_name || p.email }),
+              h("div", { class: "rmeta" },
+                prs.length ? chip(pt + "/" + prs.length + " routines") : null,
+                chip(visible + " on their screen now"),
+                late ? chip(late + " overdue", "over") : null,
+                open.length - visible > 0 ? chip((open.length - visible) + " not visible yet", "lock") : null
+              )
+            )
+          );
+        }))));
+    }
+    return out;
+  }
+
+  function viewTasks() {
+    var list = S.tasks.slice();
+    if (S.taskStatus === "open") list = list.filter(function (t) { return t.status !== "done"; });
+    if (S.taskStatus === "done") list = list.filter(function (t) { return t.status === "done"; });
+    if (S.wfFilter) list = list.filter(function (t) { return t.workflow_id === S.wfFilter; });
+    if (S.whoFilter) list = list.filter(function (t) { return t.assignee === S.whoFilter; });
+
+    var out = [h("div", { class: "vhead" },
+      h("h2", { text: "Tasks" }),
+      h("div", { class: "sub", text: list.length + (list.length === 1 ? " task" : " tasks") })
+    )];
+
+    out.push(h("div", { class: "toolbar" },
+      h("button", { class: "btn primary", onclick: function () { openForm("task"); } }, svg(ICON.plus, "2.6"), "New task"),
+      pick("f-wf", S.wfFilter,
+        [{ v: "", t: "All lists" }].concat(S.workflows.map(function (w) { return { v: w.id, t: w.name }; })),
+        function (v) { S.wfFilter = v; render(); }),
+      isAdmin() ? pick("f-who", S.whoFilter,
+        [{ v: "", t: "Everyone" }, { v: S.me.id, t: "Me" }].concat(staffList().map(function (p) { return { v: p.id, t: p.display_name || p.email }; })),
+        function (v) { S.whoFilter = v; render(); }) : null
+    ));
+
+    out.push(h("div", { class: "toolbar" },
+      h("div", { class: "filters" }, [["open", "Open"], ["done", "Done"], ["all", "All"]].map(function (f) {
+        return h("button", { "aria-pressed": S.taskStatus === f[0] ? "true" : "false", text: f[1], onclick: function () { S.taskStatus = f[0]; render(); } });
+      })),
+      h("div", { class: "filters" }, [["deadline", "By deadline"], ["priority", "By priority"]].map(function (f) {
+        return h("button", { "aria-pressed": S.taskSort === f[0] ? "true" : "false", text: f[1], onclick: function () { S.taskSort = f[0]; render(); } });
+      }))
+    ));
+
+    if (!list.length) {
+      out.push(emptyBox(S.loading ? "Loading…" : "No tasks here",
+        S.loading ? "" : "Add one, or widen the filters above."));
+      return out;
+    }
+
+    if (S.taskSort === "priority") {
+      [1, 2, 3].forEach(function (p) {
+        var items = list.filter(function (t) { return (t.priority || 2) === p; }).sort(byDue);
+        if (!items.length) return;
+        out.push(h("section", { class: "sect" },
+          h("div", { class: "sect-h" }, h("h3", { text: PRIO[p] + " priority" }), chip(String(items.length))),
+          h("div", { class: "list" }, items.map(function (t) { return taskRow(t); }))));
+      });
+    } else if (S.taskStatus === "done") {
+      out.push(h("section", { class: "sect" },
+        h("div", { class: "sect-h" }, h("h3", { text: "Finished" }), chip(String(list.length))),
+        h("div", { class: "list" }, list.sort(function (a, b) { return String(b.done_at || "").localeCompare(String(a.done_at || "")); }).map(function (t) { return taskRow(t); }))));
+    } else {
+      var b = { over: [], today: [], soon: [], later: [], none: [] };
+      list.sort(byDue).forEach(function (t) {
+        if (!validKey(t.due_date)) return b.none.push(t);
+        var d = daysBetween(TODAY, t.due_date);
+        if (d < 0) b.over.push(t); else if (d === 0) b.today.push(t);
+        else if (d <= 7) b.soon.push(t); else b.later.push(t);
+      });
+      [["Overdue", b.over], ["Today", b.today], ["Next 7 days", b.soon], ["Later", b.later], ["No deadline", b.none]]
+        .forEach(function (g) {
+          if (!g[1].length) return;
+          out.push(h("section", { class: "sect" },
+            h("div", { class: "sect-h" }, h("h3", { text: g[0] }), chip(String(g[1].length))),
+            h("div", { class: "list" }, g[1].map(function (t) { return taskRow(t); }))));
+        });
+    }
+    return out;
+  }
+
+  function viewRoutines() {
+    var out = [h("div", { class: "vhead" },
+      h("h2", { text: "Routines" }),
+      h("div", { class: "sub", text: S.routines.length + (S.routines.length === 1 ? " schedule" : " schedules") })
+    )];
+    out.push(h("div", { class: "toolbar" },
+      h("button", { class: "btn primary", onclick: function () { openForm("routine"); } }, svg(ICON.plus, "2.6"), "New routine")));
+
+    var groups = [{ id: S.me.id, label: "Yours" }].concat(staffList().map(function (p) { return { id: p.id, label: p.display_name || p.email }; }));
+    var any = false;
+    groups.forEach(function (g) {
+      var rs = S.routines.filter(function (r) { return r.assignee === g.id; })
+        .sort(function (a, b) { return (hhmm(a.at_time) || "99:99").localeCompare(hhmm(b.at_time) || "99:99"); });
+      if (!rs.length) return;
+      any = true;
+      out.push(h("section", { class: "sect" },
+        h("div", { class: "sect-h" }, h("h3", { text: g.label }), chip(String(rs.length))),
+        h("div", { class: "list" }, rs.map(function (r) { return routineRow(r, "manage"); }))));
+    });
+    if (!any) out.push(emptyBox("No routines yet", "A routine repeats on the weekdays you choose and shows up on Today."));
+    return out;
+  }
+
+  function viewPeople() {
+    var out = [h("div", { class: "vhead" },
+      h("h2", { text: "People" }),
+      h("div", { class: "sub", text: S.profiles.length + (S.profiles.length === 1 ? " account" : " accounts") })
+    )];
+    out.push(h("p", { class: "hint", text: "Accounts are created in the Supabase dashboard under Authentication → Users. Here you decide which lists each person can reach." }));
+
+    out.push(h("div", { class: "card" }, S.profiles.map(function (p) {
+      var open = S.tasks.filter(function (t) { return t.assignee === p.id && t.status !== "done"; }).length;
+      var grantable = S.workflows.filter(function (w) { return !w.admin_only; });
+      return h("div", { class: "person" },
+        h("div", { class: "pav", text: initials(p) }),
+        h("div", { class: "rbody" },
+          h("div", { class: "rtitle" }, (p.display_name || p.email),
+            h("span", { class: "role", style: "margin-left:8px", text: p.role === "admin" ? "admin" : "staff" })),
+          h("div", { class: "rnote", text: p.email }),
+          h("div", { class: "rmeta" }, chip(open + (open === 1 ? " open task" : " open tasks")),
+            p.id === S.me.id ? chip("you", "who") : null),
+          p.role === "admin"
+            ? h("p", { class: "hint", text: "The admin reaches every list, including admin-only ones." })
+            : h("div", { class: "wfgrid" },
+                grantable.length ? grantable.map(function (w) {
+                  var on = hasAccess(p.id, w.id);
+                  return h("button", { "aria-pressed": on ? "true" : "false", text: w.name, disabled: S.busy,
+                    onclick: function () { grantWorkflow(p.id, w.id, !on); } });
+                }) : h("p", { class: "hint", text: "Every list is admin-only. Make one shareable in Lists before granting access." })
+              )
+        ),
+        h("div", { class: "ract" },
+          h("button", { class: "iconbtn", title: "Rename", "aria-label": "Rename", onclick: function () { openForm("rename", p.id); } }, svg(ICON.pencil, "2")))
+      );
+    })));
+
+    out.push(h("div", { class: "card", style: "padding:14px" },
+      h("h3", { text: "How the levels work", style: "font-size:.95rem;margin-bottom:8px" }),
+      h("p", { class: "hint", text: "A staff account sees a task only if all three hold: it is in a list granted to them, it is assigned to them, and its deadline has arrived. They can tick it off and nothing else — not the title, the deadline, the priority or who it belongs to. Routines are yours alone to create; they only tick them. None of this depends on the buttons being hidden; the database refuses it." })
+    ));
+    return out;
+  }
+
+  function viewLists() {
+    var out = [h("div", { class: "vhead" },
+      h("h2", { text: "Lists" }),
+      h("div", { class: "sub", text: S.workflows.length + (S.workflows.length === 1 ? " list" : " lists") })
+    )];
+    out.push(h("div", { class: "toolbar" },
+      h("button", { class: "btn primary", onclick: function () { openForm("workflow"); } }, svg(ICON.plus, "2.6"), "New list")));
+    out.push(S.workflows.length ? h("div", { class: "list" }, S.workflows.map(function (w) {
+      var n = S.tasks.filter(function (t) { return t.workflow_id === w.id; }).length;
+      var shared = S.access.filter(function (a) { return a.workflow_id === w.id; }).length;
+      return h("div", { class: "row" },
+        h("div", { class: "rbody" },
+          h("div", { class: "rtitle", text: w.name }),
+          h("div", { class: "rmeta" },
+            w.admin_only ? chip("admin only", "lock") : chip(shared + (shared === 1 ? " person" : " people"), "who"),
+            chip(n + (n === 1 ? " task" : " tasks"))
+          )
+        ),
+        h("div", { class: "ract" },
+          h("button", { class: "iconbtn", title: "Edit", "aria-label": "Edit list", onclick: function () { openForm("workflow", w.id); } }, svg(ICON.pencil, "2")),
+          h("button", { class: "iconbtn", title: "Delete", "aria-label": "Delete list", onclick: function () { openForm("del-workflow", w.id); } }, svg(ICON.trash, "2")))
+      );
+    })) : emptyBox("No lists yet", "Advertising, Website, Amazon, Flipkart — whatever you group work by."));
+    return out;
+  }
+
+  function viewAccount() {
+    return [
+      h("div", { class: "vhead" }, h("h2", { text: "Your account" })),
+      h("div", { class: "card", style: "padding:14px;display:flex;flex-direction:column;gap:10px" },
+        h("div", null, h("div", { class: "rtitle", text: S.me.display_name || S.me.email }), h("div", { class: "rnote", text: S.me.email })),
+        h("div", { class: "rmeta" }, chip(S.me.role === "admin" ? "Admin" : "Staff", "who")),
+        h("div", { class: "facts", style: "justify-content:flex-start" },
+          h("button", { class: "btn", text: "Change password", onclick: function () { openForm("password"); } }),
+          h("button", { class: "btn ghost", onclick: signOut }, svg(ICON.out, "2"), "Sign out"))
+      )
+    ];
+  }
+
+  /* ---------------- chrome ---------------- */
+  function navItems() {
+    if (!isAdmin()) return [["today", "Today"], ["account", "Account"]];
+    return [["today", "Today"], ["tasks", "Tasks"], ["routines", "Routines"], ["people", "People"], ["lists", "Lists"], ["account", "Account"]];
+  }
+
+  function renderApp() {
+    var r = root();
+    if (!document.getElementById("appshell")) {
+      r.textContent = "";
+      r.appendChild(h("div", { id: "appshell" },
+        h("header", { class: "bar" }, h("div", { class: "wrap bar-in" },
+          h("div", { class: "brandrow" },
+            h("span", { class: "brand" }, h("span", { class: "dot" }), "Day Board"),
+            h("div", { class: "whoami", id: "whoami" })),
+          h("nav", { id: "nav", "aria-label": "Views" }))),
+        h("main", { class: "wrap" },
+          h("div", { id: "notice" }), h("div", { id: "viewhead" }),
+          h("div", { id: "panel" }), h("div", { id: "content" })),
+        h("footer", { class: "wrap foot", id: "foot" })
+      ));
+    }
+
+    // who
+    var who = document.getElementById("whoami");
+    who.textContent = "";
+    add(who, [h("span", { class: "nm", text: S.me.display_name || S.me.email }),
+      h("span", { class: "role", text: S.me.role === "admin" ? "admin" : "staff" })]);
+
+    // nav
+    var nav = document.getElementById("nav");
+    nav.textContent = "";
+    var counts = {
+      today: myTasksDueNow(S.me.id).length + routinesFor(S.me.id, true).filter(function (x) { return !tickOf(x.id); }).length,
+      tasks: S.tasks.filter(function (t) { return t.status !== "done"; }).length,
+      routines: S.routines.length, people: S.profiles.length, lists: S.workflows.length, account: 0
+    };
+    navItems().forEach(function (it) {
+      var b = h("button", { type: "button", text: it[1], "aria-current": S.view === it[0] ? "true" : "false",
+        onclick: function () { S.view = it[0]; S.form = { kind: null, id: null }; render(); } });
+      if (counts[it[0]]) b.appendChild(h("span", { class: "n", text: String(counts[it[0]]) }));
+      nav.appendChild(b);
+    });
+
+    // notice
+    var nb = document.getElementById("notice");
+    nb.textContent = "";
+    if (S.msg) nb.appendChild(h("div", { class: "notice" + (S.msg.bad ? " bad" : " calm") },
+      h("p", { text: S.msg.text }),
+      h("button", { class: "btn sm ghost", text: "Dismiss", onclick: function () { S.msg = null; render(); } })));
+
+    syncForm();
+
+    var head = document.getElementById("viewhead"), content = document.getElementById("content");
+    head.textContent = ""; content.textContent = "";
+    content.setAttribute("style", "display:flex;flex-direction:column;gap:16px");
+    var parts = S.view === "tasks" ? viewTasks()
+      : S.view === "routines" ? viewRoutines()
+      : S.view === "people" ? viewPeople()
+      : S.view === "lists" ? viewLists()
+      : S.view === "account" ? viewAccount()
+      : viewToday();
+    add(head, parts.shift());
+    add(content, parts);
+
+    var foot = document.getElementById("foot");
+    foot.textContent = "";
+    add(foot, isAdmin()
+      ? [h("span", { text: "Routines repeat on the weekdays you pick. Tasks are one-offs with a deadline." }),
+         h("span", { text: "A person sees a task only once its deadline arrives." })]
+      : [h("span", { text: "Tick things off as you finish them. Your list updates by itself." })]);
+  }
+
+  /* ---------------- gates ---------------- */
+  function gate(children) {
+    var r = root(); r.textContent = "";
+    r.appendChild(h("div", { class: "gate" }, h("div", { class: "gatebox" },
+      h("div", { class: "gatelogo" }, h("span", { class: "dot" }), "Day Board"), children)));
+  }
+
+  function renderConfigGate() {
+    gate(h("div", { class: "card", style: "padding:16px" },
+      h("h3", { text: "Not connected yet", style: "font-size:1rem;margin-bottom:8px" }),
+      h("p", { class: "hint" }, "Open this file and replace ",
+        h("code", { text: "PASTE_PROJECT_URL_HERE" }), " and ", h("code", { text: "PASTE_ANON_KEY_HERE" }),
+        " near the top with the two values from Supabase → Settings → API, then upload it again.")));
+  }
+
+  function renderLogin(err) {
+    var email = h("input", { type: "email", id: "li-email", autocomplete: "username", inputmode: "email", placeholder: "you@gmail.com", required: true });
+    var pw = h("input", { type: "password", id: "li-pw", autocomplete: "current-password", placeholder: "Your password", required: true });
+    var btn = h("button", { type: "submit", class: "btn primary", text: "Sign in", style: "width:100%;justify-content:center" });
+    gate([
+      h("form", { class: "form", onsubmit: function (e) {
+        e.preventDefault();
+        btn.disabled = true; btn.textContent = "Signing in…";
+        sb.auth.signInWithPassword({ email: email.value.trim().toLowerCase(), password: pw.value })
+          .then(function (res) {
+            btn.disabled = false; btn.textContent = "Sign in";
+            if (res.error) return renderLogin(friendly(res.error));
+          }, function (ex) { btn.disabled = false; btn.textContent = "Sign in"; renderLogin(friendly(ex)); });
+      } },
+        err ? h("div", { class: "notice bad" }, h("p", { text: err })) : null,
+        h("div", { class: "f" }, h("label", { for: "li-email", text: "Email" }), email),
+        h("div", { class: "f" }, h("label", { for: "li-pw", text: "Password" }), pw),
+        btn
+      ),
+      h("p", { class: "hint center", text: "Forgotten it? Ask the admin to set a new one from the Supabase dashboard." })
+    ]);
+  }
+
+  function signOut() {
+    sb.auth.signOut().then(function () {
+      S.session = null; S.me = null;
+      var r = root(); r.textContent = "";
+      renderLogin();
+    });
+  }
+
+  function render() {
+    if (!sb) return renderConfigGate();
+    if (S.booting) return gate(h("p", { class: "hint center", text: "Opening your board…" }));
+    if (!S.session) return renderLogin();
+    if (!S.me) return gate(h("p", { class: "hint center", text: "Setting up your account…" }));
+    renderApp();
+  }
+
+  /* ---------------- boot ---------------- */
+  function loadMe() {
+    return sb.rpc("ensure_profile").then(function () {
+      return sb.from("profiles").select("*").eq("id", S.session.user.id).maybeSingle();
+    }).then(function (res) {
+      if (res.error) { fail(res.error); return; }
+      S.me = res.data;
+      if (!S.me) {
+        gate(h("div", { class: "notice bad" }, h("p", { text: "Your login worked but no profile was created. Re-run supabase-setup.sql, then sign in again." })));
+        return;
+      }
+      return loadAll().then(subscribeLive);
+    }, fail);
+  }
+
+  function start() {
+    if (!SUPABASE_URL || SUPABASE_URL.indexOf("PASTE_") === 0 ||
+        !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.indexOf("PASTE_") === 0) {
+      renderConfigGate(); return;
+    }
+    if (!window.supabase || !window.supabase.createClient) {
+      gate(h("div", { class: "notice bad" }, h("p", { text: "Could not load the database library. Check your internet connection and reload." })));
+      return;
+    }
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true }
+    });
+
+    sb.auth.getSession().then(function (res) {
+      S.booting = false;
+      S.session = (res.data && res.data.session) || null;
+      if (!S.session) return renderLogin();
+      loadMe();
+    }, function () { S.booting = false; renderLogin("Could not reach the server."); });
+
+    sb.auth.onAuthStateChange(function (evt, session) {
+      if (evt === "SIGNED_IN" && session && (!S.session || S.session.user.id !== session.user.id)) {
+        S.session = session; S.me = null; S.view = "today";
+        var r = root(); r.textContent = "";
+        loadMe();
+      } else if (evt === "SIGNED_OUT") {
+        S.session = null; S.me = null;
+      } else if (session) {
+        S.session = session;
+      }
+    });
+  }
+
+  start();
+})();
+</script>
+</body>
+</html>
