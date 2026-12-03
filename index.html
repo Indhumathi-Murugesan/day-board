@@ -101,6 +101,20 @@ main{padding-block:18px 48px;display:flex;flex-direction:column;gap:16px}
 .rtitle{font-weight:500;overflow-wrap:anywhere}
 .rnote{font-size:.83rem;color:var(--ink-soft);overflow-wrap:anywhere;white-space:pre-wrap}
 .rmeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.noteline{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.donenote{font-size:.83rem;color:var(--ink-soft);overflow-wrap:anywhere;white-space:pre-wrap;
+  border-left:2px solid var(--line);padding-left:8px}
+.nlabel{font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);
+  margin-right:6px;font-weight:600}
+.linkbtn{background:none;border:0;padding:0;font:inherit;font-size:.78rem;color:var(--ink-faint);
+  text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.linkbtn:hover{color:var(--accent)}
+.linkbtn:disabled{opacity:.5;cursor:default}
+.notewrap{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+.noteta{width:100%;box-sizing:border-box;font:inherit;font-size:.86rem;padding:7px 9px;
+  border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);resize:vertical}
+.noteta:focus{outline:none;border-color:var(--accent)}
+.noteact{display:flex;gap:6px}
 .ract{flex:none;display:flex;gap:2px}
 .iconbtn{background:none;border:0;padding:5px;border-radius:7px;color:var(--ink-faint);line-height:0}
 .iconbtn:hover{color:var(--ink);background:var(--surface-2)}
@@ -263,6 +277,17 @@ code{font-family:var(--font-mono);font-size:.84em;background:var(--surface-2);pa
     var hr = +s.slice(0, 2), ap = hr < 12 ? "am" : "pm", h12 = hr % 12 === 0 ? 12 : hr % 12;
     return h12 + ":" + s.slice(3) + ap;
   }
+  // A moment in time, shown in the reader's own clock. The date is added only
+  // when it wasn't today, so the common case stays short.
+  function stamp(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    var hr = d.getHours(), ap = hr < 12 ? "am" : "pm", h12 = hr % 12 === 0 ? 12 : hr % 12;
+    var clock = h12 + ":" + pad(d.getMinutes()) + ap;
+    var k = keyOf(d);
+    return k === TODAY ? clock : shortDate(k) + ", " + clock;
+  }
 
   /* ---------------- state ---------------- */
   var sb = null;
@@ -270,6 +295,7 @@ code{font-family:var(--font-mono);font-size:.84em;background:var(--surface-2);pa
     booting: true, session: null, me: null,
     profiles: [], workflows: [], access: [], tasks: [], routines: [], ticks: [],
     view: "today", msg: null, loading: false,
+    noteFor: null, noteText: "",
     taskSort: "deadline", taskStatus: "open", wfFilter: "", whoFilter: "",
     form: { kind: null, id: null }, draft: {}, busy: false
   };
@@ -400,19 +426,31 @@ code{font-family:var(--font-mono);font-size:.84em;background:var(--surface-2);pa
   }
 
   /* ---------------- actions ---------------- */
+  // Ticking never waits for anything. The note box opens by itself straight
+  // after, so writing one is optional and costs nobody a tap if they don't.
   function toggleTask(t) {
     var done = t.status !== "done";
     run("task", sb.from("tasks").update({
       status: done ? "done" : "open",
       done_at: done ? new Date().toISOString() : null,
-      done_by: done ? S.me.id : null
-    }).eq("id", t.id));
+      done_by: done ? S.me.id : null,
+      done_note: done ? (t.done_note || "") : ""   // reopening clears the old note
+    }).eq("id", t.id)).then(function (went) {
+      if (went && done) openNote("task:" + t.id, t.done_note || "");
+    });
   }
   function toggleTick(r) {
     var existing = tickOf(r.id);
-    if (existing) run("tick", sb.from("routine_ticks").delete().eq("routine_id", r.id).eq("on_date", TODAY));
-    else run("tick", sb.from("routine_ticks").insert({ routine_id: r.id, on_date: TODAY, by_user: S.me.id }));
+    if (existing) {
+      if (S.noteFor === "routine:" + r.id) closeNote();
+      run("tick", sb.from("routine_ticks").delete().eq("routine_id", r.id).eq("on_date", TODAY));
+    } else {
+      run("tick", sb.from("routine_ticks").insert({ routine_id: r.id, on_date: TODAY, by_user: S.me.id }))
+        .then(function (went) { if (went) openNote("routine:" + r.id, ""); });
+    }
   }
+  function openNote(key, text) { S.noteFor = key; S.noteText = text || ""; S.noteFresh = true; render(); }
+  function closeNote() { S.noteFor = null; S.noteText = ""; S.noteFresh = false; }
   function grantWorkflow(uid, wid, on) {
     if (on) run("access", sb.from("workflow_access").insert({ workflow_id: wid, user_id: uid, can_write: true }));
     else run("access", sb.from("workflow_access").delete().eq("workflow_id", wid).eq("user_id", uid));
@@ -420,6 +458,52 @@ code{font-family:var(--font-mono);font-size:.84em;background:var(--surface-2);pa
 
   /* ---------------- rows ---------------- */
   function chip(t, tone) { return h("span", { class: "chip" + (tone ? " " + tone : ""), text: t }); }
+
+  // The note attached to a finished thing. Shows the note when there is one,
+  // offers to write one when there isn't, and turns into a box when tapped.
+  // `save` gets the trimmed text; passing "" is how a note gets removed.
+  function noteBox(key, current, mayWrite, save) {
+    if (S.noteFor !== key) {
+      var parts = [];
+      if (current) {
+        parts.push(h("div", { class: "donenote" },
+          h("span", { class: "nlabel", text: "Note" }),
+          h("span", { text: current })));
+      }
+      if (mayWrite) {
+        parts.push(h("button", {
+          class: "linkbtn", type: "button", disabled: S.busy,
+          text: current ? "Edit note" : "Add a note",
+          onclick: function () { openNote(key, current); }
+        }));
+      }
+      return parts.length ? h("div", { class: "noteline" }, parts) : null;
+    }
+
+    var ta = h("textarea", {
+      class: "noteta", rows: "2", maxlength: "500",
+      placeholder: "Anything worth saying about it?"
+    });
+    ta.value = S.noteText;
+    ta.addEventListener("input", function () { S.noteText = ta.value; });   // no re-render: keeps the keyboard up
+    if (S.noteFresh) {
+      S.noteFresh = false;
+      setTimeout(function () {
+        try { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {}
+      }, 0);
+    }
+
+    return h("div", { class: "notewrap" }, ta,
+      h("div", { class: "noteact" },
+        h("button", {
+          class: "btn sm", type: "button", text: "Save note", disabled: S.busy,
+          onclick: function () { var txt = S.noteText.trim(); closeNote(); save(txt); }
+        }),
+        h("button", {
+          class: "btn sm ghost", type: "button", text: "Cancel",
+          onclick: function () { closeNote(); render(); }
+        })));
+  }
 
   function taskRow(t, opts) {
     opts = opts || {};
@@ -447,8 +531,14 @@ code{font-family:var(--font-mono);font-size:.84em;background:var(--surface-2);pa
           t.priority === 3 ? chip("Low", "low") : null,
           opts.showWorkflow !== false ? chip(wfName(t.workflow_id), "wf") : null,
           isAdmin() && t.assignee && t.assignee !== S.me.id ? chip(personName(t.assignee), "who") : null,
-          done && t.done_by ? chip("done by " + personName(t.done_by), "done") : null
-        )
+          done && (t.done_by || t.done_at)
+            ? chip([t.done_by ? "done by " + personName(t.done_by) : "done", stamp(t.done_at)]
+                .filter(Boolean).join(" · "), "done")
+            : null
+        ),
+        done ? noteBox("task:" + t.id, t.done_note || "",
+          isAdmin() || t.created_by === S.me.id || t.assignee === S.me.id || t.done_by === S.me.id,
+          function (txt) { run("task", sb.from("tasks").update({ done_note: txt }).eq("id", t.id)); }) : null
       ),
       acts.length ? h("div", { class: "ract" }, acts) : null
     );
@@ -478,8 +568,17 @@ code{font-family:var(--font-mono);font-size:.84em;background:var(--surface-2);pa
           mode === "manage" && r.workflow_id ? chip(wfName(r.workflow_id), "wf") : null,
           mode === "manage" && !r.active ? chip("Paused") : null,
           mode === "manage" && r.assignee ? chip(personName(r.assignee), "who") : null,
-          mode === "today" && tk && tk.by_user && tk.by_user !== S.me.id ? chip("by " + personName(tk.by_user), "done") : null
-        )
+          mode === "today" && tk
+            ? chip([tk.by_user && tk.by_user !== S.me.id ? "by " + personName(tk.by_user) : null, stamp(tk.at)]
+                .filter(Boolean).join(" · ") || "done", "done")
+            : null
+        ),
+        mode === "today" && tk ? noteBox("routine:" + r.id, tk.note || "",
+          isAdmin() || tk.by_user === S.me.id || r.assignee === S.me.id,
+          function (txt) {
+            run("tick", sb.from("routine_ticks").update({ note: txt })
+              .eq("routine_id", r.id).eq("on_date", TODAY));
+          }) : null
       ),
       mode === "manage" && isAdmin() ? h("button", {
         class: "btn sm ghost", text: r.active ? "Pause" : "Resume", disabled: S.busy,
